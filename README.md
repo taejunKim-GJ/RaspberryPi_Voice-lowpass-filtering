@@ -23,7 +23,7 @@
 <img width="500" alt="Hardware Setup" src="./docs/hardware.png" />
 
 - **입력 (마이크/WAV):** $F_s = 8000\text{Hz}$로 샘플링된 노이즈 혼합 음성 데이터를 버퍼에 공급합니다.
-- **제어/연산 (라즈베리파이 4):** HRTimer ISR 내부에서 링 버퍼(Ring Buffer) 구조를 활용해 101-Tap FIR 필터의 MAC(Multiply-Accumulate) 컨볼루션 연산을 실시간으로 수행합니다.
+- **제어/연산 (라즈베리파이 4):** HRTimer ISR 내부에서 링 버퍼 구조를 활용해 101-Tap FIR 필터의 컨볼루션 연산을 실시간으로 수행합니다.
 - **출력 (이어폰):** 필터링이 완료된 Q-15 고정소수점 데이터를 복원하여 ALSA 저수준 오디오 드라이버(`aplay`)를 통해 실시간 청음으로 노이즈 감쇠를 확인합니다.
 
 <br>
@@ -54,8 +54,8 @@
 ## 3. 핵심 기능
 
 ### 1) DT Simulation: 디지털 필터 설계 및 주파수 응답 분석
-- **FIR 필터 설계:** 이상적인 Sinc 함수에 Hamming 윈도우를 적용하여 Gibbs 현상(링잉)을 억제한 101-Tap 필터를 설계했습니다. 주파수 위상 응답이 선형적(Linear Phase)이므로 원본 음성의 왜곡 없이 노이즈만 제거함을 확인했습니다.
-- **IIR 필터 설계:** 쌍선형 변환(Bilinear Transform) 과정에서 발생하는 주파수 왜곡을 Prewarping으로 보상했습니다. 고차수 필터의 발산 위험을 분석하고 가장 안정적인 2차 버터워스(Butterworth) 필터를 최종 선정했습니다.
+- **FIR 필터 설계:** 이상적인 Sinc 함수에 Hamming 윈도우를 적용하여 Gibbs 현상(링잉)을 억제한 101-Tap 필터를 설계했습니다. 주파수 위상 응답이 선형적이므로 원본 음성의 왜곡 없이 노이즈만 제거함을 확인했습니다.
+- **IIR 필터 설계:** 쌍선형 변환(Bilinear Transform) 과정에서 발생하는 주파수 왜곡을 Prewarping으로 보상했습니다. 고차수 필터의 발산 위험을 분석하고 가장 안정적인 2차 버터워스 필터를 최종 선정했습니다.
 
 ### 2) 데이터 자료형 최적화 (Q-15 고정소수점 변환)
 - **FPU 오버헤드 제거:** 리눅스 커널 모드에서는 부동소수점(Double) 연산이 치명적인 지연을 유발합니다. 이를 해결하기 위해 파이썬에서 계산된 실수형 필터 계수에 $2^{15}$을 곱해 정수형(`int16_t`)으로 변환했습니다.
@@ -109,7 +109,7 @@ sudo insmod dsp_isr_fir.ko
 sudo dmesg | tail -n 10
 
 # 2. 유저 애플리케이션 실행 (WAV 입력 -> 커널 필터링 -> WAV 출력)
-sudo ./dsp_user_io [WAV 데이터] [붙이고싶은 이름]
+sudo ./dsp_user_io my_noise_test_2000Hz.wav(입력 파일명) output(원하는 출력 파일명)
 
 # 3. ALSA 저수준 제어기를 통한 실시간 청음
 sudo aplay -D hw:0,0 output_filtered.wav
@@ -125,7 +125,7 @@ sudo dmesg | tail -n 10
 
 본 프로젝트의 디지털 신호 처리(DSP) 수학적 유도부터 최종 임베디드 실시간 구동까지 전체 과정을 담은 기술 발표 및 시연 영상입니다. 
 
-[![프로젝트 최종 발표 영상](https://img.youtube.com/vi/TuZIUMR8vBU)](https://youtu.be/TuZIUMR8vBU)
+[![프로젝트 최종 발표 영상](https://img.youtube.com/vi/TuZIUMR8vBU/hqdefault.jpg)](https://youtu.be/TuZIUMR8vBU)
 
 **⏱️ 주요 시연 구간 (Timestamps):**
 - `20:45 ~ 25:50` : MATLAB 기반 주파수 스펙트럼 분석 및 필터링 시연
